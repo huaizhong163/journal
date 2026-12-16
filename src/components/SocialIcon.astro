@@ -1,0 +1,16 @@
+---
+import { DEFAULT_SOCIAL_ICON_VIEW_BOX, getSocialIcon, LINK_ICON } from "../utils/social-icons";
+
+export interface Props {
+  icon: string;
+  class?: string;
+  [key: string]: any;
+}
+
+const { icon, class: className, ...props } = Astro.props;
+const { path, viewBox = DEFAULT_SOCIAL_ICON_VIEW_BOX } = getSocialIcon(icon) ?? LINK_ICON;
+---
+
+<svg class={className} viewBox={viewBox} width="20" height="20" fill="currentColor" aria-hidden="true" {...props}>
+  <path d={path} />
+</svg>

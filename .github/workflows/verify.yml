@@ -1,0 +1,55 @@
+name: Verify site build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: root
+            base: /
+            pages: 'false'
+          - target: github-pages
+            base: /garden
+            pages: 'true'
+    name: Build (${{ matrix.target }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: node scripts/check-release.mjs
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+        env:
+          SITE_URL: https://example.com
+          BASE_PATH: ${{ matrix.base }}
+          POST_MASTER_GITHUB_PAGES: ${{ matrix.pages }}
+      - name: Verify published files
+        env:
+          BASE_PATH: ${{ matrix.base }}
+        run: |
+          set -x
+          test -s dist/index.html
+          test -s dist/rss.xml
+          test -s dist/pagefind/pagefind.js
+          grep -Eq '<link[^>]*[[:space:]]rel=("icon"|icon)([[:space:]]|>)' dist/index.html
+          if [ "$BASE_PATH" = /garden ]; then
+            test -s dist/posts/index.html
+            grep -Fq "$BASE_PATH/_astro/" dist/index.html
+          else
+            test -s dist/posts.html
+          fi
